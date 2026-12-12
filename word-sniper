@@ -1,0 +1,16 @@
+function endGame(){
+  active=false;
+  clearInterval(timer);
+
+  $("word").textContent = time <= 0
+    ? "MISSION COMPLETE!"
+    : "MISSION FAILED";
+
+  $("message").textContent = time <= 0
+    ? "5분 생존 성공! 기지가 안전해졌습니다!"
+    : "적군이 방어선에 도착했습니다!";
+
+  $("arena").querySelectorAll(".target").forEach(t=>t.remove());
+  $("start").textContent="다시 시작";
+  $("time").textContent="0";
+}
