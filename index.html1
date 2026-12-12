@@ -1,0 +1,558 @@
+
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WORD SNIPER - SURVIVAL</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;padding:15px;background:#141a17;color:white;
+  font-family:Arial,sans-serif;display:flex;justify-content:center;
+}
+.game{
+  width:100%;max-width:700px;background:#252e28;
+  border:2px solid #657263;border-radius:12px;overflow:hidden;
+  box-shadow:0 10px 35px #0009;
+}
+header{text-align:center;padding:13px;background:#151b17}
+h1{margin:0;color:#d9e4bd;letter-spacing:4px}
+.subtitle{font-size:11px;color:#9ba895;margin-top:5px}
+.stats{
+  display:flex;justify-content:space-around;gap:5px;
+  padding:12px 4px;background:#303a32;text-align:center;font-size:12px;
+}
+.stats strong{display:block;color:#e6d99b;font-size:20px;margin-top:4px}
+.question{text-align:center;padding:12px;background:#202720}
+.question small{color:#aeb9a6}
+#word{font-size:32px;font-weight:bold;color:#f3e6ad;margin:5px}
+#message{height:20px;color:#d7e9b8;font-size:13px}
+.arena{
+  position:relative;height:340px;overflow:hidden;
+  background:linear-gradient(#7c8b80 0%,#aeb49b 65%,#625d43 66%,#373a2d 100%);
+  transition:transform .08s;
+}
+.arena.shake{animation:shake .2s}
+@keyframes shake{
+  0%,100%{transform:translateX(0)}
+  25%{transform:translateX(-5px)}
+  75%{transform:translateX(5px)}
+}
+.scene{position:absolute;inset:0;width:100%;height:100%}
+.target{
+  position:absolute;width:112px;min-height:58px;
+  background:#343d35;color:white;border:2px solid #d0c7a0;
+  border-radius:5px;display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:5px;font-size:12px;font-weight:bold;
+  cursor:pointer;z-index:4;box-shadow:0 4px 7px #0008;
+}
+.target:hover{background:#59684e}
+.target.correct{background:#527c43;pointer-events:none}
+.target.wrong{background:#914c3e;pointer-events:none}
+.gun-wrap{
+  height:90px;background:#171c18;position:relative;
+  display:flex;justify-content:center;align-items:center;overflow:hidden;
+}
+.gun{width:230px;height:80px;transition:transform .08s}
+.gun.fire{transform:translateY(5px) rotate(1deg)}
+.muzzle{
+  position:absolute;left:calc(50% + 110px);top:25px;
+  width:30px;height:30px;border-radius:50%;
+  background:#ffeaa1;filter:blur(9px);opacity:0;pointer-events:none;
+}
+.muzzle.show{opacity:1}
+.controls{display:flex;gap:8px;justify-content:center;padding:13px;background:#242d26}
+button.main{
+  border:0;border-radius:5px;padding:12px 22px;
+  background:#9cae76;color:#172018;font-weight:bold;
+  font-size:14px;cursor:pointer;
+}
+button.main:hover{background:#c3d39a}
+.footer{text-align:center;color:#aeb9a6;font-size:11px;padding:0 10px 12px}
+.particle{
+  position:absolute;width:7px;height:7px;border-radius:50%;
+  background:#f4d78a;pointer-events:none;z-index:8;
+  animation:burst .5s forwards;
+}
+@keyframes burst{
+  to{transform:translate(var(--x),var(--y)) scale(.1);opacity:0}
+}
+
+/* 적군 접근 */
+.enemy{
+  position:absolute;z-index:3;bottom:65px;left:5%;
+  width:45px;height:95px;transition:left .8s linear;
+}
+.enemy .head{
+  position:absolute;top:0;left:10px;width:27px;height:27px;
+  border-radius:50%;background:#b88d6a;border:3px solid #34352d;
+}
+.enemy .helmet{
+  position:absolute;top:-3px;left:7px;width:33px;height:13px;
+  border-radius:12px 12px 3px 3px;background:#754c42;
+}
+.enemy .body{
+  position:absolute;top:27px;left:5px;width:37px;height:42px;
+  border-radius:8px;background:#77483e;border:2px solid #302e28;
+}
+.enemy .leg{
+  position:absolute;top:64px;width:13px;height:29px;
+  background:#33372e;border-radius:4px;
+}
+.enemy .leg.one{left:8px}
+.enemy .leg.two{left:27px}
+.enemy .arm{
+  position:absolute;top:30px;width:12px;height:34px;
+  background:#b88d6a;border-radius:8px;
+}
+.enemy .arm.one{left:-5px;transform:rotate(20deg)}
+.enemy .arm.two{right:-5px;transform:rotate(-20deg)}
+.player{
+  position:absolute;z-index:3;right:8%;bottom:65px;width:45px;height:95px;
+}
+.player .head{
+  position:absolute;top:0;left:10px;width:27px;height:27px;
+  border-radius:50%;background:#c49a75;border:3px solid #34352d;
+}
+.player .helmet{
+  position:absolute;top:-3px;left:7px;width:33px;height:13px;
+  border-radius:12px 12px 3px 3px;background:#64764b;
+}
+.player .body{
+  position:absolute;top:27px;left:5px;width:37px;height:42px;
+  border-radius:8px;background:#526747;border:2px solid #303b2a;
+}
+.player .leg{
+  position:absolute;top:64px;width:13px;height:29px;
+  background:#343a2d;border-radius:4px;
+}
+.player .leg.one{left:8px}
+.player .leg.two{left:27px}
+.player .arm{
+  position:absolute;top:30px;width:12px;height:34px;
+  background:#c49a75;border-radius:8px;
+}
+.player .arm.one{left:-5px;transform:rotate(20deg)}
+.player .arm.two{right:-5px;transform:rotate(-20deg)}
+.defense-line{
+  position:absolute;right:4%;bottom:45px;height:110px;
+  border-left:3px dashed #f0d58b;z-index:2;opacity:.8;
+}
+.progress-area{background:#1c241f;padding:9px 13px}
+.progress-label{display:flex;justify-content:space-between;font-size:12px;color:#ddd;margin-bottom:6px}
+.progress-bg{height:12px;border-radius:10px;background:#101512;overflow:hidden}
+#progress{height:100%;width:0%;background:#b56a4c;transition:width .5s}
+.danger{color:#f1a18a}
+
+/* 스토리 */
+.story-screen{
+  min-height:480px;padding:20px;text-align:center;
+  background:linear-gradient(#35473e,#202820);
+}
+.story-title{font-size:24px;color:#e4e9c8;letter-spacing:2px}
+.story-scene{
+  position:relative;height:220px;margin:20px 0;
+  background:linear-gradient(#829082 0%,#a5a68a 65%,#4a4938 66%);
+  overflow:hidden;border:2px solid #64715e;border-radius:8px;
+}
+.story-ground{position:absolute;bottom:0;height:75px;width:100%;background:#4b4935}
+.story-soldier{position:absolute;bottom:35px;width:65px;height:130px}
+.story-soldier.a{left:23%}
+.story-soldier.b{right:23%}
+.story-soldier .shead{
+  position:absolute;top:0;left:17px;width:32px;height:32px;
+  border-radius:50%;background:#c49a75;border:3px solid #333;
+}
+.story-soldier .shelmet{
+  position:absolute;top:-4px;left:12px;width:42px;height:16px;
+  background:#65734c;border-radius:20px 20px 4px 4px;
+}
+.story-soldier .sbody{
+  position:absolute;top:32px;left:10px;width:45px;height:55px;
+  background:#526747;border:2px solid #303b2a;border-radius:8px;
+}
+.story-soldier .sleg{
+  position:absolute;top:84px;width:16px;height:43px;background:#333a2e;
+}
+.story-soldier .sleg.l{left:13px}
+.story-soldier .sleg.r{left:36px}
+.dialogue{
+  background:#e6e2cc;color:#222;border-radius:8px;
+  padding:15px;margin:12px auto;max-width:520px;
+  min-height:80px;text-align:left;font-size:15px;line-height:1.6;
+}
+.speaker{font-weight:bold;color:#586744}
+.story-note{font-size:12px;color:#c4cbb8}
+.explosion{
+  position:fixed;inset:0;z-index:20;pointer-events:none;
+  background:#fff2b2;opacity:0;
+}
+.explosion.active{animation:boom .8s}
+@keyframes boom{
+  0%{opacity:0}
+  15%{opacity:1}
+  45%{opacity:.8}
+  100%{opacity:0}
+}
+.hidden{display:none!important}
+.end-screen{
+  padding:35px 15px;text-align:center;background:#202820;
+}
+.end-screen h2{font-size:30px;color:#e4e9c8}
+.end-screen p{line-height:1.7;color:#d3d9cc}
+@media(max-width:500px){
+  .target{width:95px;font-size:11px}
+  .arena{height:320px}
+  .stats{font-size:10px}
+  .stats strong{font-size:17px}
+}
+</style>
+</head>
+<body>
+<div class="game">
+<header>
+  <h1>WORD SNIPER</h1>
+  <div class="subtitle">SURVIVAL MISSION · 5 MINUTES</div>
+</header>
+
+<!-- 스토리 화면 -->
+<section id="story" class="story-screen">
+  <div class="story-title">MISSION: LAST DEFENSE</div>
+  <div class="story-scene">
+    <svg width="100%" height="100%" viewBox="0 0 650 220" preserveAspectRatio="xMidYMid slice">
+      <circle cx="520" cy="35" r="25" fill="#e8dca7"/>
+      <path d="M0 145 L110 60 L210 145 L340 55 L450 145 L550 75 L650 145 L650 220 L0 220Z" fill="#586c59"/>
+      <path d="M0 165 L150 110 L260 170 L390 100 L520 170 L650 115 L650 220 L0 220Z" fill="#3d5141"/>
+    </svg>
+    <div class="story-ground"></div>
+    <div class="story-soldier a">
+      <div class="shelmet"></div><div class="shead"></div>
+      <div class="sbody"></div><div class="sleg l"></div><div class="sleg r"></div>
+    </div>
+    <div class="story-soldier b">
+      <div class="shelmet"></div><div class="shead"></div>
+      <div class="sbody"></div><div class="sleg l"></div><div class="sleg r"></div>
+    </div>
+  </div>
+  <div class="dialogue">
+    <div class="speaker" id="speaker">알파 분대장</div>
+    <div id="dialogue">여기는 알파 분대. 현재 기지 주변은 조용하다. 모두 경계를 유지해.</div>
+  </div>
+  <div class="story-note" id="story-note">작전 시작 전 대화</div>
+  <button class="main" id="story-next" onclick="nextStory()">다음 대화</button>
+</section>
+
+<!-- 게임 화면 -->
+<section id="game-screen" class="hidden">
+  <div class="stats">
+    <div>점수<strong id="score">0</strong></div>
+    <div>남은 시간<strong id="time">05:00</strong></div>
+    <div>정답률<strong id="accuracy">0%</strong></div>
+    <div>콤보<strong id="combo">0</strong></div>
+  </div>
+
+  <div class="question">
+    <small>영어 단어의 뜻을 선택하세요</small>
+    <div id="word">READY!</div>
+    <div id="message">적군이 접근하고 있습니다!</div>
+  </div>
+
+  <div class="arena" id="arena">
+    <svg class="scene" viewBox="0 0 650 340" preserveAspectRatio="xMidYMid slice">
+      <circle cx="520" cy="48" r="28" fill="#e3dba9" opacity=".7"/>
+      <path d="M0 150 L100 75 L180 145 L270 65 L380 150 L470 85 L580 150 L650 100 L650 250 L0 250Z" fill="#657568"/>
+      <path d="M0 185 L130 125 L220 185 L350 115 L470 190 L570 130 L650 185 L650 260 L0 260Z" fill="#4c5b4b"/>
+      <rect x="0" y="230" width="650" height="110" fill="#484532"/>
+      <path d="M0 245 L650 245" stroke="#b0a47b" stroke-width="3" opacity=".4"/>
+      <g fill="#414a40">
+        <rect x="30" y="145" width="80" height="85"/>
+        <rect x="40" y="130" width="60" height="15"/>
+        <rect x="510" y="155" width="100" height="75"/>
+      </g>
+      <g fill="#6c674f">
+        <rect x="130" y="260" width="95" height="24"/>
+        <rect x="430" y="263" width="100" height="22"/>
+      </g>
+    </svg>
+
+    <div class="enemy" id="enemy">
+      <div class="helmet"></div><div class="head"></div>
+      <div class="body"></div><div class="arm one"></div><div class="arm two"></div>
+      <div class="leg one"></div><div class="leg two"></div>
+    </div>
+    <div class="player">
+      <div class="helmet"></div><div class="head"></div>
+      <div class="body"></div><div class="arm one"></div><div class="arm two"></div>
+      <div class="leg one"></div><div class="leg two"></div>
+    </div>
+    <div class="defense-line"></div>
+  </div>
+
+  <div class="progress-area">
+    <div class="progress-label">
+      <span>적군 접근 거리</span>
+      <strong id="distance">0%</strong>
+    </div>
+    <div class="progress-bg"><div id="progress"></div></div>
+  </div>
+
+  <div class="gun-wrap">
+    <svg class="gun" id="gun" viewBox="0 0 300 100">
+      <path d="M22 47 L75 43 L90 57 L35 64 L18 58Z" fill="#805b37" stroke="#3b3023" stroke-width="3"/>
+      <path d="M70 42 L160 36 L205 44 L202 62 L75 65Z" fill="#333b38" stroke="#111" stroke-width="3"/>
+      <path d="M160 38 L260 42 L275 48 L260 54 L205 53Z" fill="#252b29" stroke="#101412" stroke-width="3"/>
+      <path d="M115 62 L155 62 L145 89 L125 89Z" fill="#805b37" stroke="#33291e" stroke-width="3"/>
+      <path d="M155 62 L190 61 L185 75 L164 77Z" fill="#242b28" stroke="#111" stroke-width="2"/>
+      <path d="M80 36 L125 31 L153 35 L151 42 L82 46Z" fill="#414a45"/>
+      <path d="M190 44 L260 44" stroke="#858c83" stroke-width="2"/>
+      <rect x="100" y="45" width="45" height="5" fill="#6f7770"/>
+    </svg>
+    <div class="muzzle" id="muzzle"></div>
+  </div>
+
+  <div class="controls">
+    <button class="main" onclick="pauseGame()" id="pause-button">일시정지</button>
+  </div>
+  <div class="footer">정답 +10점 · 오답 -5점 · 5분 생존 임무</div>
+</section>
+
+<section id="end-screen" class="end-screen hidden">
+  <h2 id="end-title">MISSION COMPLETE</h2>
+  <p id="end-message"></p>
+  <button class="main" onclick="location.reload()">처음부터 다시 하기</button>
+</section>
+
+<div class="explosion" id="explosion"></div>
+</div>
+
+<script>
+const words=[
+["access","접근하다 / 이용하다"],
+["absorb","흡수하다"],
+["advance","전진하다 / 발전하다"],
+["harness","활용하다 / 마구"],
+["automate","자동화하다"],
+["motion","움직임 / 운동"],
+["nuclear","핵의"],
+["habitat","서식지"],
+["particle","입자"],
+["invade","침략하다"],
+["lethal","치명적인"],
+["loot","약탈품 / 전리품"],
+["damage","손상 / 피해"],
+["defence","방어"],
+["mount","설치하다 / 올라타다"],
+["enact","제정하다 / 시행하다"],
+["era","시대"],
+["lord","군주 / 지배자"],
+["corrode","부식시키다"],
+["outbreak","발발 / 발생"],
+["evaporation","증발"],
+["sample","표본 / 견본"],
+["evolution","진화"],
+["classify","분류하다"],
+["chemical","화학의 / 화학 물질"],
+["compound","화합물 / 복합체"],
+["constant","일정한 / 끊임없는"]
+];
+
+const storyLines=[
+["알파 분대장","여기는 알파 분대. 현재 기지 주변은 조용하다. 모두 경계를 유지해."],
+["브라보 병사","분대장님, 저쪽에서 이상한 움직임이 보입니다!"],
+["알파 분대장","뭐라고? 전원 경계 태세! 지원 요청을 보내!"],
+["브라보 병사","잠깐! 저건 적군입니다! 모두 엄폐하세요!"],
+["알파 분대장","폭발이다! 방어선으로 이동해! 적군이 다가오고 있다!"],
+["통신병","통신이 끊겼습니다! 지원군이 도착할 때까지 5분을 버텨야 합니다!"],
+["알파 분대장","단어 훈련 장비를 사용해 방어하라! 지금부터 생존 임무를 시작한다!"]
+];
+
+let storyIndex=0;
+let score=0,time=300,correct=0,total=0,combo=0;
+let current=null,active=false,paused=false,answerLocked=false;
+let timer=null,used=[],enemyProgress=0,elapsed=0;
+
+const $=id=>document.getElementById(id);
+
+function nextStory(){
+  storyIndex++;
+  if(storyIndex>=storyLines.length){
+    $("story").classList.add("hidden");
+    $("game-screen").classList.remove("hidden");
+    $("explosion").classList.remove("active");
+    void $("explosion").offsetWidth;
+    $("explosion").classList.add("active");
+    $("message").textContent="폭발 발생! 적군이 접근합니다!";
+    setTimeout(startGame,1200);
+    return;
+  }
+  $("speaker").textContent=storyLines[storyIndex][0];
+  $("dialogue").textContent=storyLines[storyIndex][1];
+  $("story-note").textContent=`작전 브리핑 ${storyIndex+1} / ${storyLines.length}`;
+  if(storyIndex===storyLines.length-1){
+    $("story-next").textContent="임무 시작!";
+  }
+}
+
+function shuffle(arr){
+  return [...arr].sort(()=>Math.random()-.5);
+}
+
+function updateStats(){
+  $("score").textContent=score;
+  const m=Math.floor(time/60);
+  const s=time%60;
+  $("time").textContent=String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+  $("accuracy").textContent=(total?Math.round(correct/total*100):0)+"%";
+  $("combo").textContent=combo;
+  $("distance").textContent=Math.round(enemyProgress)+"%";
+  $("progress").style.width=Math.min(100,enemyProgress)+"%";
+  $("enemy").style.left=(5+enemyProgress*.62)+"%";
+  $("progress").style.background=enemyProgress>75?"#d44c3d":"#b56a4c";
+}
+
+function chooseWord(){
+  if(used.length===words.length)used=[];
+  const available=words.filter(w=>!used.includes(w[0]));
+  current=available[Math.floor(Math.random()*available.length)];
+  used.push(current[0]);
+  $("word").textContent=current[0];
+}
+
+function createTargets(){
+  const arena=$("arena");
+  arena.querySelectorAll(".target").forEach(t=>t.remove());
+  const wrong=shuffle(words.filter(w=>w[0]!==current[0])).slice(0,3);
+  const options=shuffle([current,...wrong]);
+  const positions=[[7,15],[42,15],[76,15],[25,62]];
+
+  options.forEach((item,i)=>{
+    const target=document.createElement("button");
+    target.className="target";
+    target.textContent=item[1];
+    target.style.left=positions[i][0]+"%";
+    target.style.top=positions[i][1]+"%";
+    target.onclick=()=>shoot(item,target);
+    arena.appendChild(target);
+  });
+}
+
+function particles(target){
+  const arena=$("arena");
+  const rect=target.getBoundingClientRect();
+  const base=arena.getBoundingClientRect();
+  for(let i=0;i<12;i++){
+    const p=document.createElement("div");
+    p.className="particle";
+    p.style.left=(rect.left-base.left+rect.width/2)+"px";
+    p.style.top=(rect.top-base.top+rect.height/2)+"px";
+    p.style.setProperty("--x",(Math.random()*100-50)+"px");
+    p.style.setProperty("--y",(Math.random()*100-50)+"px");
+    arena.appendChild(p);
+    setTimeout(()=>p.remove(),550);
+  }
+}
+
+function fireEffect(){
+  $("gun").classList.add("fire");
+  $("muzzle").classList.add("show");
+  $("arena").classList.add("shake");
+  setTimeout(()=>{
+    $("gun").classList.remove("fire");
+    $("muzzle").classList.remove("show");
+    $("arena").classList.remove("shake");
+  },180);
+}
+
+function shoot(item,target){
+  if(!active||paused||answerLocked)return;
+  answerLocked=true;
+  total++;
+  fireEffect();
+
+  if(item[0]===current[0]){
+    score+=10;
+    correct++;
+    combo++;
+    enemyProgress=Math.max(0,enemyProgress-2.5);
+    $("message").textContent="정답! 적군이 잠시 물러났습니다! +10점";
+    target.classList.add("correct");
+    particles(target);
+  }else{
+    score=Math.max(0,score-5);
+    combo=0;
+    enemyProgress+=6;
+    $("message").textContent="오답! 적군이 더 가까워졌습니다! -5점";
+    target.classList.add("wrong");
+  }
+
+  updateStats();
+
+  if(enemyProgress>=100){
+    finish(false);
+    return;
+  }
+
+  setTimeout(()=>{
+    if(!active)return;
+    answerLocked=false;
+    chooseWord();
+    createTargets();
+  },500);
+}
+
+function startGame(){
+  score=0;time=300;correct=0;total=0;combo=0;
+  used=[];enemyProgress=0;elapsed=0;
+  active=true;paused=false;answerLocked=false;
+  $("pause-button").textContent="일시정지";
+  $("message").textContent="적군이 접근하고 있습니다! 5분을 버티세요!";
+  chooseWord();
+  createTargets();
+  updateStats();
+
+  clearInterval(timer);
+  timer=setInterval(()=>{
+    if(!active||paused)return;
+
+    time--;
+    elapsed++;
+
+    // 시간이 지날수록 적군의 접근 속도가 조금씩 빨라짐
+    enemyProgress+=0.12+(elapsed/300)*0.28;
+
+    updateStats();
+
+    if(enemyProgress>=100){
+      finish(false);
+      return;
+    }
+
+    if(time<=0){
+      finish(true);
+    }
+  },1000);
+}
+
+function pauseGame(){
+  if(!active)return;
+  paused=!paused;
+  $("pause-button").textContent=paused?"계속하기":"일시정지";
+  $("message").textContent=paused?"작전 일시정지":"작전을 재개합니다!";
+}
+
+function finish(won){
+  if(!active)return;
+  active=false;
+  clearInterval(timer);
+  $("game-screen").classList.add("hidden");
+  $("end-screen").classList.remove("hidden");
+  $("end-title").textContent=won?"MISSION COMPLETE!":"MISSION FAILED";
+  $("end-message").textContent=won
+    ?`5분 생존 성공! 기지를 지켜냈습니다! 최종 점수: ${score}점 · 정답률: ${total?Math.round(correct/total*100):0}%`
+    :`적군이 방어선에 도착했습니다. 임무 실패! 최종 점수: ${score}점 · 생존 시간: ${Math.floor(elapsed/60)}분 ${elapsed%60}초`;
+}
+</script>
+</body>
+</html>
